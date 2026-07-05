@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClarkVisuals — Визуальный клиент нового поколения</title>
+<meta name="description" content="ClarkVisuals — легальный визуальный клиент для Minecraft с кастомным HUD, плавными анимациями и высокой производительностью.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050a14;
+    --bg-soft:#0a1220;
+    --card:rgba(255,255,255,0.04);
+    --card-border:rgba(255,255,255,0.08);
+    --accent:#2563EB;
+    --accent-2:#3B82F6;
+    --accent-3:#06B6D4;
+    --accent-dim:rgba(37,99,235,0.35);
+    --text:#ffffff;
+    --text-dim:#94a3b8;
+    --mono:'JetBrains Mono', monospace;
+    --sans:'Inter', sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--accent);color:#fff;}
+  a{color:inherit;text-decoration:none;}
+  ul{list-style:none;}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-track{background:#000;}
+  ::-webkit-scrollbar-thumb{background:#1e3a5f;border-radius:8px;}
+
+  /* ---------- Nav ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    padding:20px clamp(20px,5vw,64px);
+    display:flex;align-items:center;justify-content:space-between;
+    transition:all .4s ease;
+    border-bottom:1px solid transparent;
+  }
+  header.scrolled{
+    background:rgba(5,10,20,0.85);
+    backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--card-border);
+    padding:14px clamp(20px,5vw,64px);
+  }
+  .logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;}
+  .logo .mark{width:32px;height:32px;flex-shrink:0;}
+  .logo .brand{
+    font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.15em;
+    background:linear-gradient(135deg,#fff,#93c5fd);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  nav ul{display:flex;align-items:center;gap:4px;}
+  nav ul li a{
+    padding:10px 18px;font-size:14px;font-weight:500;color:var(--text-dim);border-radius:8px;
+    transition:all .25s;
+  }
+  nav ul li a:hover{color:#fff;background:rgba(255,255,255,0.06);}
+  .nav-cta{display:flex;align-items:center;gap:12px;}
+  .btn-login{font-size:14px;font-weight:600;color:var(--text-dim);padding:10px 16px;transition:color .2s;}
+  .btn-login:hover{color:#fff;}
+  .burger{display:none;width:22px;height:16px;position:relative;flex-direction:column;justify-content:space-between;}
+  .burger span{display:block;height:2px;width:100%;background:#fff;border-radius:2px;transition:.3s;}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:14px 28px;border-radius:10px;font-weight:600;font-size:14px;
+    transition:all .3s cubic-bezier(.2,.8,.2,1);
+    white-space:nowrap;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent-2),var(--accent));
+    color:#fff;box-shadow:0 4px 20px rgba(37,99,235,0.4);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(37,99,235,0.6);}
+  .btn-ghost{
+    background:rgba(255,255,255,0.05);border:1px solid var(--card-border);color:#fff;
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:160px 20px 80px;overflow:hidden;
+  }
+  .hero-bg{
+    position:absolute;inset:0;z-index:-2;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(37,99,235,0.15), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 50%, rgba(6,182,212,0.1), transparent 50%);
+  }
+  .hero-grid{
+    position:absolute;inset:0;z-index:-1;
+    background-image:
+      linear-gradient(rgba(37,99,235,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37,99,235,0.08) 1px, transparent 1px);
+    background-size:60px 60px;
+    mask-image:radial-gradient(ellipse 70% 60% at 50% 50%, black 20%, transparent 70%);
+    -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 50%, black 20%, transparent 70%);
+  }
+  .hero-glow{
+    position:absolute;top:50%;left:50%;width:600px;height:600px;
+    background:radial-gradient(circle, rgba(37,99,235,0.2), transparent 70%);
+    transform:translate(-50%,-50%);filter:blur(80px);z-index:-1;
+  }
+
+  .hero h1{
+    font-size:clamp(48px,9vw,110px);font-weight:900;letter-spacing:-0.04em;line-height:0.95;
+    background:linear-gradient(180deg,#fff 40%, #93c5fd 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    max-width:1100px;margin-bottom:24px;
+  }
+  .hero .tagline{
+    font-size:clamp(18px,2.5vw,24px);font-weight:600;color:#fff;max-width:600px;letter-spacing:-0.01em;
+    margin-bottom:16px;
+  }
+  .hero .desc{
+    font-size:16px;line-height:1.7;color:var(--text-dim);max-width:540px;margin-bottom:40px;
+  }
+  .hero-actions{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;}
+
+  .scroll-cue{
+    position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text-dim);font-size:11px;
+    font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  }
+  .scroll-cue svg{animation:bob 2s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0);opacity:.5;}50%{transform:translateY(8px);opacity:1;}}
+
+  /* ---------- reveal ---------- */
+  .reveal{opacity:0;transform:translateY(30px);transition:opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1);}
+  .reveal.in{opacity:1;transform:translateY(0);}
+
+  section{padding:120px clamp(20px,5vw,64px);position:relative;}
+  .section-head{max-width:700px;margin:0 auto 70px;text-align:center;}
+  .section-tag{
+    font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--accent-3);text-transform:uppercase;
+    margin-bottom:20px;display:inline-block;
+    padding:6px 16px;border-radius:100px;
+    background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.2);
+  }
+  .section-head h2{font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:-0.03em;line-height:1.1;margin-bottom:18px;}
+  .section-head p{color:var(--text-dim);font-size:17px;line-height:1.7;}
+
+  /* ---------- Features ---------- */
+  .features-grid{
+    max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+  }
+  .feature-card{
+    position:relative;padding:32px 28px;border-radius:16px;
+    background:linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border:1px solid var(--card-border);
+    transition:all .4s cubic-bezier(.2,.8,.2,1);
+    overflow:hidden;
+  }
+  .feature-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg, transparent, var(--accent-2), transparent);
+    opacity:0;transition:opacity .4s;
+  }
+  .feature-card:hover{
+    transform:translateY(-8px);
+    border-color:rgba(37,99,235,0.4);
+    box-shadow:0 20px 40px -10px rgba(37,99,235,0.2);
+  }
+  .feature-card:hover::before{opacity:1;}
+  .feature-icon{
+    width:48px;height:48px;border-radius:12px;
+    background:linear-gradient(135deg, rgba(37,99,235,0.2), rgba(6,182,212,0.1));
+    display:flex;align-items:center;justify-content:center;margin-bottom:22px;
+    border:1px solid rgba(37,99,235,0.3);
+  }
+  .feature-icon svg{width:24px;height:24px;stroke:var(--accent-3);}
+  .feature-card h3{font-size:18px;font-weight:700;margin-bottom:10px;}
+  .feature-card p{font-size:14px;color:var(--text-dim);line-height:1.65;}
+
+  /* ---------- Customization + Comparison Slider ---------- */
+  .custom-wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;}
+  .custom-text h2{font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:-0.03em;line-height:1.1;margin-bottom:24px;}
+  .custom-text h2 span{background:linear-gradient(135deg,var(--accent-2),var(--accent-3));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .custom-text p{color:var(--text-dim);font-size:17px;line-height:1.7;margin-bottom:32px;}
+
+  /* === COMPARISON SLIDER - FIXED === */
+  .comparison-slider{
+    position:relative;
+    width:100%;
+    aspect-ratio:16/10;
+    border-radius:20px;
+    overflow:hidden;
+    border:1px solid var(--card-border);
+    background:var(--bg-soft);
+    cursor:col-resize;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:none;
+    box-shadow:0 20px 60px -20px rgba(0,0,0,0.5);
+  }
+  
+  /* Both layers are absolutely positioned and fill the container */
+  .comparison-slider .img-layer{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+  }
+  
+  /* Images inside layers are fixed and don't move */
+  .comparison-slider .img-layer img,
+  .comparison-slider .img-layer svg{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    pointer-events:none;
+  }
+  
+  /* Before layer (top, with client) - width changes on drag */
+  .comparison-slider .img-before{
+    width:50%;
+    z-index:10;
+    border-right:2px solid #fff;
+    box-shadow:2px 0 10px rgba(0,0,0,0.3);
+  }
+  
+  /* After layer (bottom, vanilla) */
+  .comparison-slider .img-after{
+    z-index:1;
+  }
+
+  /* Slider handle */
+  .comparison-slider .slider-handle{
+    position:absolute;
+    top:0;
+    bottom:0;
+    left:50%;
+    width:3px;
+    background:#fff;
+    z-index:20;
+    transform:translateX(-50%);
+    pointer-events:none;
+    box-shadow:0 0 12px rgba(0,0,0,0.6);
+  }
+  .comparison-slider .slider-handle::before{
+    content:'';
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:48px;
+    height:48px;
+    border-radius:50%;
+    background:#fff;
+    transform:translate(-50%,-50%);
+    box-shadow:0 4px 20px rgba(0,0,0,0.5), 0 0 0 4px rgba(37,99,235,0.3);
+    border:2px solid var(--accent-2);
+  }
+  .comparison-slider .slider-handle::after{
+    content:'‹ ›';
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:16px;
+    font-weight:700;
+    color:var(--accent);
+    letter-spacing:4px;
+    z-index:11;
+  }
+
+  .comparison-slider .label{
+    position:absolute;
+    top:16px;
+    padding:6px 14px;
+    border-radius:100px;
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    z-index:15;
+    pointer-events:none;
+    backdrop-filter:blur(10px);
+  }
+  .comparison-slider .label-before{
+    left:16px;
+    background:rgba(37,99,235,0.85);
+    color:#fff;
+  }
+  .comparison-slider .label-after{
+    right:16px;
+    background:rgba(0,0,0,0.7);
+    color:#cbd5e1;
+    border:1px solid rgba(255,255,255,0.15);
+  }
+
+  /* ---------- Pricing ---------- */
+  .pricing-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+  .pricing-card{
+    position:relative;padding:48px 36px;border-radius:20px;
+    background:linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border:1px solid var(--card-border);text-align:center;
+    transition:all .4s cubic-bezier(.2,.8,.2,1);
+  }
+  .pricing-card:hover{transform:translateY(-8px);border-color:rgba(37,99,235,0.4);}
+  .pricing-card.featured{
+    border-color:var(--accent);
+    background:linear-gradient(145deg, rgba(37,99,235,0.15), rgba(6,182,212,0.08));
+    box-shadow:0 20px 60px -20px rgba(37,99,235,0.4);
+  }
+  .pricing-card.featured::before{
+    content:'POPULAR';position:absolute;top:20px;right:20px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    padding:6px 12px;border-radius:100px;
+    background:linear-gradient(135deg,var(--accent-2),var(--accent-3));color:#fff;font-weight:600;
+  }
+  .pricing-card h3{font-size:24px;font-weight:800;margin-bottom:12px;}
+  .pricing-card .price{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--accent-3);margin:20px 0;letter-spacing:-0.02em;}
+  .pricing-card .price small{font-size:15px;color:var(--text-dim);font-weight:500;}
+  .pricing-card p{color:var(--text-dim);font-size:14px;line-height:1.7;margin-bottom:30px;min-height:65px;}
+  .pricing-card .btn{width:100%;}
+
+  /* ---------- Video ---------- */
+  .video-wrap{max-width:1100px;margin:0 auto;}
+  .video-container{
+    position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;cursor:pointer;
+    background:linear-gradient(145deg, rgba(37,99,235,0.1), rgba(6,182,212,0.05));
+    border:1px solid var(--card-border);
+    display:flex;align-items:center;justify-content:center;
+    transition:all .4s;
+  }
+  .video-container:hover{transform:scale(1.02);box-shadow:0 30px 80px -20px rgba(37,99,235,0.3);}
+  .play-btn{
+    position:relative;z-index:2;width:100px;height:100px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent-2),var(--accent-3));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 0 rgba(37,99,235,0.5);
+    animation:playPulse 2.5s infinite;
+  }
+  @keyframes playPulse{
+    0%{box-shadow:0 0 0 0 rgba(37,99,235,0.5);}
+    70%{box-shadow:0 0 0 40px rgba(37,99,235,0);}
+    100%{box-shadow:0 0 0 0 rgba(37,99,235,0);}
+  }
+  .play-btn svg{width:36px;height:36px;fill:#fff;margin-left:5px;}
+  .video-label{position:absolute;bottom:28px;left:28px;font-family:var(--mono);font-size:12px;color:var(--accent-3);letter-spacing:.1em;text-transform:uppercase;z-index:2;}
+
+  /* ---------- Stats ---------- */
+  .stats-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--card-border);border-radius:20px;overflow:hidden;border:1px solid var(--card-border);}
+  .stat{background:var(--bg-soft);padding:48px 28px;text-align:center;}
+  .stat .num{font-family:var(--mono);font-size:clamp(32px,4.5vw,50px);font-weight:700;color:#fff;letter-spacing:-0.02em;}
+  .stat .num .accent{color:var(--accent-3);}
+  .stat .lbl{margin-top:12px;font-size:13px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;}
+
+  /* ---------- FAQ ---------- */
+  .faq-list{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+  .faq-item{border:1px solid var(--card-border);border-radius:14px;background:var(--card);overflow:hidden;transition:all .3s;}
+  .faq-item.open{border-color:rgba(37,99,235,0.4);background:rgba(37,99,235,0.05);}
+  .faq-q{
+    width:100%;text-align:left;padding:24px 28px;display:flex;justify-content:space-between;align-items:center;
+    font-size:16px;font-weight:600;gap:20px;
+  }
+  .faq-q .plus{width:22px;height:22px;position:relative;flex-shrink:0;}
+  .faq-q .plus::before,.faq-q .plus::after{content:'';position:absolute;background:var(--accent-3);border-radius:2px;transition:transform .35s;}
+  .faq-q .plus::before{width:100%;height:2px;top:10px;left:0;}
+  .faq-q .plus::after{width:2px;height:100%;left:10px;top:0;}
+  .faq-item.open .plus::after{transform:rotate(90deg);}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.2,.8,.2,1);}
+  .faq-a p{padding:0 28px 26px;color:var(--text-dim);font-size:15px;line-height:1.7;}
+
+  /* ---------- Footer ---------- */
+  footer{padding:60px clamp(20px,5vw,64px) 40px;border-top:1px solid var(--card-border);}
+  .footer-top{
+    max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:40px;padding-bottom:40px;
+  }
+  .footer-links{display:flex;gap:60px;flex-wrap:wrap;}
+  .footer-col h4{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-dim);margin-bottom:18px;font-family:var(--mono);}
+  .footer-col ul{display:flex;flex-direction:column;gap:12px;}
+  .footer-col a{font-size:14px;color:#cbd5e1;transition:color .2s;}
+  .footer-col a:hover{color:var(--accent-3);}
+  .footer-bottom{
+    max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;
+    padding-top:30px;border-top:1px solid var(--card-border);font-size:13px;color:var(--text-dim);flex-wrap:wrap;gap:12px;
+  }
+  .social-row{display:flex;gap:12px;}
+  .social-row a{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid var(--card-border);display:flex;align-items:center;justify-content:center;transition:all .3s;}
+  .social-row a:hover{background:rgba(37,99,235,0.2);border-color:rgba(37,99,235,0.4);transform:translateY(-3px);}
+  .social-row svg{width:18px;height:18px;stroke:#fff;}
+
+  @media(max-width:1024px){
+    .features-grid{grid-template-columns:repeat(2,1fr);}
+    .pricing-grid{grid-template-columns:1fr;max-width:440px;}
+    .custom-wrap{grid-template-columns:1fr;}
+    .stats-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media(max-width:760px){
+    nav, .nav-cta .btn-login{display:none;}
+    .burger{display:flex;}
+    .features-grid{grid-template-columns:1fr;}
+    .footer-top{flex-direction:column;}
+    .footer-links{gap:40px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<header id="siteHeader">
+  <a href="#home" class="logo">
+    <svg class="mark" viewBox="0 0 32 32" fill="none">
+      <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#g1)"/>
+      <path d="M20 9.5a6.5 6.5 0 1 0 0 13" stroke="white" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      <defs><linearGradient id="g1" x1="2" y1="2" x2="30" y2="30"><stop stop-color="#3B82F6"/><stop offset="1" stop-color="#06B6D4"/></linearGradient></defs>
+    </svg>
+    <span class="brand">CLARK</span>
+  </a>
+  <nav>
+    <ul>
+      <li><a href="#home">Home</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#customization">Customization</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#video">Video</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+  <div class="nav-cta">
+    <a href="#" class="btn-login">Личный кабинет</a>
+    <a href="#pricing" class="btn btn-primary">Купить</a>
+    <button class="burger" id="burger" aria-label="Открыть меню"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+
+  <h1 class="reveal">Лучший клиент для<br>комфортной игры</h1>
+  <p class="tagline reveal">ClarkVisuals создан для тех, кто ценит стиль и производительность.</p>
+  <p class="desc reveal">Плавный геймплей, продуманный интерфейс и стабильная работа дают вам реальное превосходство в игре. Никаких компромиссов — только чистая эстетика и FPS.</p>
+
+  <div class="hero-actions reveal">
+    <a href="#pricing" class="btn btn-primary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v13m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+      Купить сейчас
+    </a>
+    <a href="#features" class="btn btn-ghost">Узнать больше</a>
+  </div>
+
+  <div class="scroll-cue">
+    Scroll
+    <svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="#94a3b8" stroke-width="1.6"><path d="M8 1v16M2 11l6 6 6-6"/></svg>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section id="features">
+  <div class="section-head reveal">
+    <div class="section-tag">Features</div>
+    <h2>Преимущества нашего клиента</h2>
+    <p>Мощный набор функций, которые выводят комфорт и стиль игры на новый уровень. Улучшайте производительность, доминируйте в PvP и раскрывайте весь потенциал Minecraft.</p>
+  </div>
+  <div class="features-grid" id="featuresGrid"></div>
+</section>
+
+<!-- ================= CUSTOMIZATION ================= -->
+<section id="customization">
+  <div class="section-head reveal">
+    <div class="section-tag">Customization</div>
+    <h2>Играй по-своему</h2>
+    <p>Перетащи слайдер, чтобы увидеть разницу между ванильным Minecraft и игрой с ClarkVisuals.</p>
+  </div>
+  <div class="custom-wrap">
+    <div class="custom-text reveal">
+      <h2>Твой выбор — <span>твой стиль</span></h2>
+      <p>Гибкая система тем, кастомных HUD-панелей и визуальных пресетов. Настрой ClarkVisuals под свой вкус за пару кликов — без перезапуска игры.</p>
+      <a href="#pricing" class="btn btn-primary">Начать сейчас</a>
+    </div>
+    
+    <!-- COMPARISON SLIDER -->
+    <div class="comparison-slider reveal" id="comparisonSlider">
+      <!-- Bottom layer (vanilla) -->
+      <div class="img-layer img-after">
+        <img src="src\assets\screen_without_mod.png" alt="Без клиента">
+      </div>
+      
+      <!-- Top layer (with client) - width changes -->
+      <div class="img-layer img-before" id="imgBefore">
+        <img src="src\assets\screen_with_mod.png" alt="С клиентом ClarkVisuals">
+      </div>
+
+      <div class="label label-before">С клиентом</div>
+      <div class="label label-after">Без клиента</div>
+
+      <div class="slider-handle" id="sliderHandle"></div>
+    </div>
+    
+  </div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section id="pricing">
+  <div class="section-head reveal">
+    <div class="section-tag">Pricing</div>
+    <h2>Ваш идеальный тариф</h2>
+    <p>Несколько вариантов подписки, чтобы вы платили только за то, что действительно нужно.</p>
+  </div>
+  <div class="pricing-grid">
+    <div class="pricing-card reveal" style="transition-delay:0ms">
+      <h3>30 дней</h3>
+      <div class="price">499<small>₽</small></div>
+      <p>Полный доступ к функционалу ClarkVisuals на 30 дней. Все модули, обновления и поддержка включены.</p>
+      <a href="#" class="btn btn-ghost">Выбрать</a>
+    </div>
+    <div class="pricing-card featured reveal" style="transition-delay:100ms">
+      <h3>90 дней</h3>
+      <div class="price">1199<small>₽</small></div>
+      <p>Полгода полного доступа к ClarkVisuals со скидкой 20%. Лучший выбор для активных игроков.</p>
+      <a href="#" class="btn btn-primary">Выбрать</a>
+    </div>
+    <div class="pricing-card reveal" style="transition-delay:200ms">
+      <h3>Навсегда</h3>
+      <div class="price">2499<small>₽</small></div>
+      <p>Максимум возможностей ClarkVisuals — навсегда, без продлений и доплат. Один платёж — вечный доступ.</p>
+      <a href="#" class="btn btn-ghost">Выбрать</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VIDEO ================= -->
+<section id="video">
+  <div class="section-head reveal">
+    <div class="section-tag">Gallery</div>
+    <h2>Узнайте больше о Clark</h2>
+    <p>Краткий видеообзор наглядно покажет ключевые функции и преимущества мода.</p>
+  </div>
+  <div class="video-wrap">
+    <div class="video-container reveal" style="cursor: default;">
+      <img src="src/video/maxresdefault.jpg" alt="ClarkVisuals скриншот" style="width: 100%; height: 100%; object-fit: cover;">
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATS ================= -->
+<section style="padding-top:0;">
+  <div class="stats-grid reveal" id="statsGrid">
+    <div class="stat"><div class="num" data-target="109">0</div><div class="lbl">Active Users</div></div>
+    <div class="stat"><div class="num" data-target="8">0</div><div class="lbl">Updates</div></div>
+    <div class="stat"><div class="num" data-target="98">0</div><div class="lbl">Happy Clients</div></div>
+    <div class="stat"><div class="num">24<span class="accent">/</span>7</div><div class="lbl">Support</div></div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section id="faq">
+  <div class="section-head reveal">
+    <div class="section-tag">FAQ</div>
+    <h2>Частые вопросы</h2>
+  </div>
+  <div class="faq-list" id="faqList"></div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="footer-top">
+    <div>
+      <a href="#home" class="logo" style="margin-bottom:16px;display:inline-flex;">
+        <svg class="mark" viewBox="0 0 32 32" fill="none">
+          <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#g2)"/>
+          <path d="M20 9.5a6.5 6.5 0 1 0 0 13" stroke="white" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <defs><linearGradient id="g2" x1="2" y1="2" x2="30" y2="30"><stop stop-color="#3B82F6"/><stop offset="1" stop-color="#06B6D4"/></linearGradient></defs>
+        </svg>
+        <span class="brand">CLARK</span>
+      </a>
+      <p style="color:var(--text-dim);font-size:14px;max-width:280px;line-height:1.6;margin-top:12px;">Лучший клиент для комфортной игры в Minecraft. Стильно. Плавно. Честно.</p>
+      <div class="social-row" style="margin-top:24px;">
+        <a href="#" title="Discord"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M8 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/><path d="M6 8s1.5-2 6-2 6 2 6 2M4 17c1 1 4 2 8 2s7-1 8-2M4.5 9 3 17c0 0 3 2 4.5 2l1-2M19.5 9 21 17c0 0-3 2-4.5 2l-1-2"/></svg></a>
+        <a href="#" title="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+        <a href="#" title="YouTube"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="4"/><path d="M11 9.5 15 12l-4 2.5z" fill="currentColor" stroke="none"/></svg></a>
+      </div>
+    </div>
+    <div class="footer-links">
+      <div class="footer-col">
+        <h4>Продукт</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#video">Video</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Сообщество</h4>
+        <ul>
+          <li><a href="#">Discord</a></li>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Правовое</h4>
+        <ul>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 ClarkVisuals. Все права защищены.</span>
+    <span>Не является официальным продуктом Minecraft. Not affiliated with Mojang Studios.</span>
+  </div>
+</footer>
+
+<script>
+/* ---------------- header scroll ---------------- */
+const header = document.getElementById('siteHeader');
+window.addEventListener('scroll', ()=>{
+  header.classList.toggle('scrolled', window.scrollY > 40);
+}, {passive:true});
+
+/* ---------------- reveal on scroll ---------------- */
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      en.target.classList.add('in');
+      io.unobserve(en.target);
+    }
+  });
+}, {threshold:0.15});
+document.querySelectorAll('.reveal').forEach(el=> io.observe(el));
+
+/* ---------------- feature cards ---------------- */
+const featureIcons = {
+  design:'<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/>',
+  fps:'<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+  pvp:'<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  update:'<path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'
+};
+const features = [
+  ['design','Дизайн','Элегантный минималистичный интерфейс, который не отвлекает от игры.'],
+  ['fps','Производительность','Оптимизированный код — высокий FPS даже на слабых компьютерах.'],
+  ['pvp','PvP преимущества','Специальные настройки и функции для доминирования в боях.'],
+  ['settings','Гибкие настройки','Множество параметров с удобным интерфейсом — настрой под себя.'],
+  ['shield','Анти-чит','Полная совместимость с популярными анти-чит системами серверов.'],
+  ['update','Регулярные обновления','Постоянные улучшения и новые функции в каждой сборке.']
+];
+document.getElementById('featuresGrid').innerHTML = features.map(([icon,title,desc],i)=>`
+  <div class="feature-card reveal" style="transition-delay:${(i%3)*80}ms">
+    <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${featureIcons[icon]}</svg></div>
+    <h3>${title}</h3>
+    <p>${desc}</p>
+  </div>
+`).join('');
+document.querySelectorAll('#featuresGrid .feature-card').forEach(card=>{
+  io.observe(card);
+});
+
+/* ---------------- Comparison Slider - FIXED ---------------- */
+(function(){
+  const slider = document.getElementById('comparisonSlider');
+  const imgBefore = document.getElementById('imgBefore');
+  const handle = document.getElementById('sliderHandle');
+  let isDragging = false;
+
+  function setSliderPosition(clientX){
+    const rect = slider.getBoundingClientRect();
+    let percentage = ((clientX - rect.left) / rect.width) * 100;
+    percentage = Math.max(0, Math.min(100, percentage));
+    
+    // Change only the WIDTH of the top layer (clipping)
+    imgBefore.style.width = percentage + '%';
+    // Move handle to the same position
+    handle.style.left = percentage + '%';
+  }
+
+  // Mouse events
+  slider.addEventListener('mousedown', (e)=>{
+    isDragging = true;
+    setSliderPosition(e.clientX);
+  });
+  
+  window.addEventListener('mousemove', (e)=>{
+    if(!isDragging) return;
+    e.preventDefault();
+    setSliderPosition(e.clientX);
+  });
+  
+  window.addEventListener('mouseup', ()=>{
+    isDragging = false;
+  });
+
+  // Touch events
+  slider.addEventListener('touchstart', (e)=>{
+    isDragging = true;
+    setSliderPosition(e.touches[0].clientX);
+  }, {passive:true});
+  
+  window.addEventListener('touchmove', (e)=>{
+    if(!isDragging) return;
+    setSliderPosition(e.touches[0].clientX);
+  }, {passive:true});
+  
+  window.addEventListener('touchend', ()=>{
+    isDragging = false;
+  });
+
+  // Click to jump
+  slider.addEventListener('click', (e)=>{
+    setSliderPosition(e.clientX);
+  });
+})();
+
+/* ---------------- animated counters ---------------- */
+function animateCount(el){
+  const target = +el.dataset.target;
+  const dur = 1800;
+  const start = performance.now();
+  function tick(now){
+    const p = Math.min((now-start)/dur, 1);
+    const eased = 1 - Math.pow(1-p, 3);
+    const val = Math.floor(target*eased);
+    el.textContent = val.toLocaleString('ru-RU');
+    if(p<1) requestAnimationFrame(tick); else el.textContent = target.toLocaleString('ru-RU');
+  }
+  requestAnimationFrame(tick);
+}
+const statsIo = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      en.target.classList.add('in');
+      en.target.querySelectorAll('.num[data-target]').forEach(animateCount);
+      statsIo.unobserve(en.target);
+    }
+  });
+},{threshold:0.3});
+statsIo.observe(document.getElementById('statsGrid'));
+
+/* ---------------- FAQ ---------------- */
+const faqData = [
+  ['Как приобрести клиент?','Выберите подходящий тариф в разделе Pricing, нажмите «Выбрать» и следуйте инструкциям. Оплата доступна картами, криптой и через СБП.'],
+  ['Безопасен ли ClarkVisuals?','Да. Клиент не содержит вредоносного кода, не модифицирует игровую логику и полностью совместим с анти-чит системами популярных серверов.'],
+  ['Какие версии Minecraft поддерживаются?','Актуальная сборка поддерживает версии 1.16.5 – 1.21. Поддержка новых версий выходит в течение недели после релиза.'],
+  ['Что делать, если возникли проблемы?','Напишите в наш Discord — поддержка отвечает 24/7. Среднее время решения проблемы — 15 минут.'],
+  ['Можно ли вернуть деньги?','Да, в течение 24 часов после покупки, если клиент не запустился по технической причине. Подробности — в разделе Terms.']
+];
+document.getElementById('faqList').innerHTML = faqData.map(([q,a],i)=>`
+  <div class="faq-item reveal" style="transition-delay:${i*60}ms">
+    <button class="faq-q" data-i="${i}">${q}<span class="plus"></span></button>
+    <div class="faq-a"><p>${a}</p></div>
+  </div>
+`).join('');
+document.querySelectorAll('.faq-item').forEach(el=> io.observe(el));
+document.querySelectorAll('.faq-q').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const item = btn.closest('.faq-item');
+    const ans = item.querySelector('.faq-a');
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(o=>{
+      o.classList.remove('open'); o.querySelector('.faq-a').style.maxHeight = null;
+    });
+    if(!isOpen){
+      item.classList.add('open');
+      ans.style.maxHeight = ans.scrollHeight+'px';
+    }
+  });
+});
+
+/* ---------------- mobile burger ---------------- */
+document.getElementById('burger').addEventListener('click', ()=>{
+  const ul = document.querySelector('nav ul');
+  const isShown = ul.style.display === 'flex';
+  ul.style.cssText = isShown ? '' : `
+    display:flex;flex-direction:column;position:fixed;top:70px;left:16px;right:16px;
+    background:rgba(5,10,20,0.95);backdrop-filter:blur(20px);border:1px solid var(--card-border);
+    border-radius:16px;padding:12px;gap:2px;z-index:99;
+  `;
+});
+</script>
+</body>
+</html>
